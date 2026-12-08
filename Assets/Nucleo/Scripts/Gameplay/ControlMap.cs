@@ -118,6 +118,24 @@ namespace Nucleo.Gameplay
             [GameAction.Map] = "leftShoulder", [GameAction.Inventory] = "select", [GameAction.Pause] = "start",
         };
 
+        /// <summary>Pad buttons that confirm in the in-world screens (Orin's shop, the altar, the root network, the map's
+        /// marks): A, as in every other menu (the legends' "{confirm}" names it), and X, which confirmed there before
+        /// the 1.0.x patch. Never the close buttons (<see cref="PadScreenClose"/>).</summary>
+        public static readonly string[] PadScreenConfirm = { "buttonSouth", "buttonWest" };
+
+        /// <summary>Pad buttons that close the in-world screens: B ("{back}") and Menu. Y (interact) also closes the
+        /// screens interact opened; each screen reads that itself.</summary>
+        public static readonly string[] PadScreenClose = { "buttonEast", "start" };
+
+        /// <summary>The legend key a screen shows: <paramref name="key"/> + "_pad" when a pad is the active device and the
+        /// table has that variant (<paramref name="has"/>), else <paramref name="key"/>. Keyboard legends name keys
+        /// ("Flechas", "Espacio", "Q") a pad player cannot press.</summary>
+        public static string LegendKey(string key, bool pad, Func<string, bool> has) =>
+            pad && has != null && has(key + PadLegendSuffix) ? key + PadLegendSuffix : key;
+
+        /// <summary>Suffix of a legend's gamepad variant in the loc tables.</summary>
+        public const string PadLegendSuffix = "_pad";
+
         /// <summary>Keys that confirm in every menu of <paramref name="layout"/> (the arrows always choose).</summary>
         public static string[] MenuConfirm(ControlLayout layout) => layout == ControlLayout.Classic ? ConfirmClassic : ConfirmAlternative;
         static readonly string[] ConfirmClassic = { "z", "enter", "numpadEnter" }, ConfirmAlternative = { "j", "enter", "numpadEnter" };

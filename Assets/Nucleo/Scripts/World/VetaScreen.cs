@@ -8,7 +8,7 @@ namespace Nucleo.World
     /// <summary>
     /// The altar screen (design/sistemas/vetas.md §3.6): opened by pressing up again while resting. Left: the curled
     /// giant's cracks, lit by the vetas set in them; right: the vetas found, with cost and effect. Up/down choose,
-    /// punch sets or removes, jump closes. Nothing explains a refusal: the free cracks just flicker.
+    /// confirm (Z or J / Enter / pad A or X) sets or removes, back (Esc / Space / pad B or Menu) or interact closes. Nothing explains a refusal: the free cracks just flicker.
     /// </summary>
     public sealed class VetaScreen
     {
@@ -33,10 +33,10 @@ namespace Nucleo.World
         {
             var kb = Keyboard.current; var pad = Gamepad.current;
             int n = state.ownedVetas.Count;
-            bool up = ControlKeys.MenuUp || (pad != null && pad.dpad.up.wasPressedThisFrame);
-            bool down = ControlKeys.MenuDown || (pad != null && pad.dpad.down.wasPressedThisFrame);
-            bool act = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
-            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || ControlKeys.BackKey)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
+            bool up = ControlKeys.MenuUp || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame));
+            bool down = ControlKeys.MenuDown || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
+            bool act = Time.frameCount > shownFrame + 1 && ControlKeys.ScreenConfirm;
+            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || ControlKeys.BackKey)) || ControlKeys.ScreenClosePad
                 || (Time.frameCount > shownFrame + 1 && ControlKeys.Pressed(GameAction.Interact)); // interact opened it, interact closes it
             if (n > 0)
             {
@@ -128,7 +128,7 @@ namespace Nucleo.World
                     PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, h - 20), vDesc, PixelUi.Bone);
                 }
             }
-            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, ControlKeys.T(RootsOffered ? "vetas.controls_roots" : "vetas.controls"), PixelUi.Dim);
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, ControlKeys.Legend(RootsOffered ? "vetas.controls_roots" : "vetas.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 

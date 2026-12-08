@@ -11,8 +11,9 @@ namespace Nucleo.World
     /// The friend's workshop (design/sistemas/economia-y-mejoras.md § 3 and § 11.3): opened when a conversation with him
     /// ends with nothing new to tell. A panel on the right (the camp and the friend stay visible on the left, darkened),
     /// on the <see cref="PixelUi"/> kit like the altar screen: what the golem carries (amber, núcleos de guardián), the
-    /// items as icon tiles with their price, and a plaque with the chosen item's text. Arrows / WASD or the pad choose, J/Enter/pad west buys,
-    /// Esc/Space/E/pad south or east closes. Rules in <see cref="Shop"/>; this only shows them and reads input.
+    /// items as icon tiles with their price, and a plaque with the chosen item's text. Arrows / WASD or the pad choose;
+    /// Z or J / Enter / pad A (or X) buys; Esc / Space / E / pad B, Y or Menu closes (pad A used to close, and the
+    /// player's A then made the golem jump: 1.0.x patch). Rules in <see cref="Shop"/>; this only shows them and reads input.
     /// </summary>
     public sealed class ShopScreen
     {
@@ -46,8 +47,8 @@ namespace Nucleo.World
             bool down = ControlKeys.MenuDown || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
             bool left = ControlKeys.MenuLeft || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame));
             bool right = ControlKeys.MenuRight || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame));
-            bool act = (kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame);
-            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || ControlKeys.BackKey)) || (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))
+            bool act = ControlKeys.ScreenConfirm;
+            bool close = (kb != null && (kb.spaceKey.wasPressedThisFrame || ControlKeys.BackKey)) || ControlKeys.ScreenClosePad
                 || (Time.frameCount > shownFrame + 1 && ControlKeys.Pressed(GameAction.Interact));
             if (n > 0)
             {
@@ -175,7 +176,7 @@ namespace Nucleo.World
                 PixelUi.TextWrapped(new Rect(plaque.x + 8, plaque.y + 19, plaque.width - 16, lines * (PixelUi.LineHeight + 1) + 2), desc, PixelUi.Bone);
                 if (showNote) PixelUi.Text(plaque.x + 8, plaque.yMax - PixelUi.LineHeight - 5, note, noteGood ? PixelUi.Teal : PixelUi.Dim);
             }
-            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, ControlKeys.T("shop.controls"), PixelUi.Dim);
+            PixelUi.TextCentered(px + pw / 2f, py + ph + 6, ControlKeys.Legend("shop.controls"), PixelUi.Dim);
             PixelUi.End();
         }
 

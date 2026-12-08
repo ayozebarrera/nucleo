@@ -227,5 +227,48 @@ namespace Nucleo.Tests
             Assert.That(ControlMap.Reserved("enter"), Is.True);
             Assert.That(ControlMap.Reserved("z"), Is.False);
         }
+
+        // 1.0.x patch ("no puedo comprar a Orin: al pulsar A el personaje salta"): in the in-world screens the pad's A
+        // confirms, as in every menu, and B closes; the legends name A and B ({confirm} / {back} on a pad).
+        [Test]
+        public void InWorldScreens_PadAConfirms_BCloses_AsTheLegendsSay()
+        {
+            Assert.That(ControlMap.PadLabel(ControlMap.PadScreenConfirm[0]), Is.EqualTo("A"), "{confirm} on a pad");
+            Assert.That(ControlMap.PadLabel(ControlMap.PadScreenClose[0]), Is.EqualTo("B"), "{back} on a pad");
+            Assert.That(ControlMap.PadScreenConfirm, Does.Not.Contain("buttonEast"));
+            foreach (var b in ControlMap.PadScreenClose)
+            {
+                Assert.That(ControlMap.PadScreenConfirm, Does.Not.Contain(b), $"{b} cannot both buy and close");
+                Assert.That(b, Is.Not.EqualTo("buttonSouth"), "A never closes a screen (it then jumped the golem)");
+            }
+            foreach (var b in ControlMap.PadScreenConfirm) Assert.That(ControlMap.PadButtons, Does.Contain(b));
+        }
+
+        [Test]
+        public void InWorldScreens_LegendKey_PicksThePadVariant_OnlyOnAPad_AndOnlyIfItExists()
+        {
+            Func<string, bool> has = k => k == "shop.controls_pad";
+            Assert.That(ControlMap.LegendKey("shop.controls", true, has), Is.EqualTo("shop.controls_pad"));
+            Assert.That(ControlMap.LegendKey("shop.controls", false, has), Is.EqualTo("shop.controls"));
+            Assert.That(ControlMap.LegendKey("vetas.controls", true, has), Is.EqualTo("vetas.controls"), "no variant: the shared one");
+        }
+
+        [TestCase("es")]
+        [TestCase("en")]
+        public void InWorldScreens_PadLegends_NameNoKeyboardKey(string lang)
+        {
+            var t = LocTable.ParseFlatJson(System.IO.File.ReadAllText(System.IO.Path.Combine(UnityEngine.Application.dataPath, "Nucleo/Data/" + "Resources/loc/" + lang + ".json")));
+            foreach (var key in new[] { "shop.controls", "roots.controls", "vetas.controls_roots", "map.controls_mark", "map.controls_inventory" })
+            {
+                Assert.That(t.TryGetValue(key + ControlMap.PadLegendSuffix, out var pad), Is.True, $"{lang} {key}_pad");
+                foreach (var word in new[] { "Flechas", "Arrows", "Espacio", "Space", "Q ", "Q/", " E " })
+                    Assert.That(pad, Does.Not.Contain(word), $"{lang} {key}_pad names a keyboard key");
+            }
+            foreach (var key in new[] { "shop.controls", "roots.controls", "vetas.controls", "vetas.controls_roots", "map.controls_mark" })
+            {
+                string shown = t.TryGetValue(key + ControlMap.PadLegendSuffix, out var p) ? p : t[key];
+                Assert.That(shown, Does.Contain("{confirm}").Or.Contain("{back}"), $"{lang} {key}: confirm/back named by token");
+            }
+        }
     }
 }

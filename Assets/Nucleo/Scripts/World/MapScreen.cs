@@ -82,7 +82,7 @@ namespace Nucleo.World
                 bool marks = Page < 2, pad = Nucleo.Movement.DeviceGiantInput.UsingGamepad;
                 if (controlsText == null || controlsMarks != marks || controlsPad != pad)
                 {
-                    controlsText = ControlKeys.T(marks ? "map.controls_mark" : "map.controls_inventory");
+                    controlsText = ControlKeys.Legend(marks ? "map.controls_mark" : "map.controls_inventory");
                     controlsMarks = marks; controlsPad = pad;
                 }
                 return controlsText;
@@ -137,7 +137,7 @@ namespace Nucleo.World
             }
             if (pad != null && pad.buttonNorth.wasPressedThisFrame) pick = MapMarkers.Cycle(Glyph);
             if (pick >= 0 && pick != Glyph) { Glyph = pick; Nucleo.Audio.NucleoAudio.Ui("ui_move"); }
-            if ((kb != null && (ControlKeys.ConfirmKey || kb.enterKey.wasPressedThisFrame)) || (pad != null && pad.buttonWest.wasPressedThisFrame))
+            if (ControlKeys.ScreenConfirm) // Z or J / Enter / pad A (or X, as before the 1.0.x patch)
                 togglePending = true;
         }
 

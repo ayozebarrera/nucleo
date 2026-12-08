@@ -121,6 +121,25 @@ namespace Nucleo.Movement
         /// <summary>Menus: confirm (Z / Enter in the classic layout, J / Enter in the alternative, A on a pad).</summary>
         public static bool Confirm => AnyPressed(ControlMap.MenuConfirm(Layout)) || Gamepad.current is { } p && p.buttonSouth.wasPressedThisFrame;
 
+        /// <summary>In-world screens (shop, altar, roots, map marks): confirm — the menu keys (Z or J, Enter), or A / X on a
+        /// pad (<see cref="ControlMap.PadScreenConfirm"/>).</summary>
+        public static bool ScreenConfirm => AnyPressed(ControlMap.MenuConfirm(Layout)) || AnyPadPressed(ControlMap.PadScreenConfirm);
+
+        /// <summary>In-world screens: close on the pad (B, Menu; <see cref="ControlMap.PadScreenClose"/>). The keyboard's
+        /// close keys are each screen's own.</summary>
+        public static bool ScreenClosePad => AnyPadPressed(ControlMap.PadScreenClose);
+
+        static bool AnyPadPressed(string[] buttons)
+        {
+            foreach (var b in buttons) if (PadButton(b) is { wasPressedThisFrame: true }) return true;
+            return false;
+        }
+
+        /// <summary>A screen's controls legend (<see cref="T"/>), in its gamepad variant ("<paramref name="key"/>_pad")
+        /// when a pad is the active device and the table has one.</summary>
+        public static string Legend(string key) =>
+            T(ControlMap.LegendKey(key, DeviceGiantInput.UsingGamepad, k => Loc.Or(k, null) != null));
+
         /// <summary>Menus: confirm on the keyboard only (screens that give the pad's south button another job).</summary>
         public static bool ConfirmKey => AnyPressed(ControlMap.MenuConfirm(Layout));
 

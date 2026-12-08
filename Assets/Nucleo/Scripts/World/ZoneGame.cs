@@ -147,6 +147,13 @@ namespace Nucleo.World
         Material relicHalo;
         // Seconds the world spent frozen under the ability panel (the capture timeline keeps running through it).
         float modalClock; int panelUnlockFrame = -1;
+        // The in-world screens (shop, altar, roots) free the golem a frame after they close, so the button that closed
+        // them (pad A/B, Space) never also jumps or charges: ZoneGame reads the screens before the golem reads its input.
+        int screenUnlockFrame = -1;
+
+        /// <summary>Keeps the golem locked this frame and frees it on the next one (unless something else still holds
+        /// it then): the press that closed a screen is spent on the screen.</summary>
+        void FreeGolemNextFrame() { giant.InputLocked = true; screenUnlockFrame = frames + 1; }
 
         /// <summary>The abilities earned as relics (Assets/Nucleo/Data/abilities.json).</summary>
         public AbilityCatalog Abilities => abilityCatalog;
@@ -2898,6 +2905,12 @@ namespace Nucleo.World
             }
             // The button that closed the panel never leaks into the game: the golem is freed a frame later.
             if (panelUnlockFrame >= 0 && frames >= panelUnlockFrame) { giant.InputLocked = false; panelUnlockFrame = -1; interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown; }
+            if (screenUnlockFrame >= 0 && frames >= screenUnlockFrame)
+            {
+                screenUnlockFrame = -1;
+                // Under the pause the pause's own restore decides (it saw the golem locked when it opened).
+                if (!paused) giant.InputLocked = sceneLock || talking != null || vetaScreen.Open || rootScreen.Open || shopScreen.Open || abilityPanel.Open || title.Open || rootsTravelling;
+            }
             MapKeys(kb, pad);
             // With the map open the golem stands still: the move keys drive the marker cursor. He stays held the frame
             // after it closes, so the key that closed it (pad B is also Charge) never reaches him.
@@ -2963,7 +2976,7 @@ namespace Nucleo.World
             { interactEdgeFrame = -10; vetaScreen.RootsOffered = RootsOffered; vetaScreen.Show(); giant.InputLocked = true; }
             if (!paused && vetaScreen.Open && vetaScreen.HandleInput(loadout, state))
             {
-                giant.InputLocked = vetaScreen.WantsRoots;
+                if (vetaScreen.WantsRoots) giant.InputLocked = true; else FreeGolemNextFrame();
                 interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                 config = loadout.ApplyTo(baseConfig);
                 giant.Reconfigure(config);
@@ -2980,7 +2993,7 @@ namespace Nucleo.World
             if (shopAuto) { shopAutoCloseAt = -1f; shopScreen.Close(); }
             if (!paused && shopScreen.Open && shopScreen.HandleInput(shop, state) || shopAuto)
             {
-                giant.InputLocked = sceneLock;
+                FreeGolemNextFrame(); // the pad's B / the Space that closed the shop never reaches the golem
                 interactEdgeFrame = -10; interactReadyAt = Time.time + InteractCooldown;
                 Save();
             }
