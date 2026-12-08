@@ -281,11 +281,20 @@ namespace Nucleo.World
             else { DrawMenu(W, top, e, interactive, moved); hint = ControlKeys.T("ui.title.menu_controls") + " · " + Loc.T("ui.title.language_hint", Loc.NativeName(Loc.Language)); }
             if (e.type == EventType.Repaint && interactive) lastMouse = e.mousePosition;
             PixelUi.TextOutlinedCentered(W / 2f, H - 14, hint, PixelUi.Dim);
+            DrawVersion(W, H);
             PixelUi.End();
             FadeOver();
         }
 
         // The demo's mark (design/lanzamiento/demo.md): a small amber "DEMO" tucked under the right end of the logo's ink.
+        /// <summary>The player-facing version (Application.version, set as bundleVersion in the Player settings), small in
+        /// Dim at the bottom-right corner of the title menu, so bug reports can say which build they come from.</summary>
+        static void DrawVersion(float W, float H)
+        {
+            string v = "v" + Application.version;
+            PixelUi.TextOutlined(Mathf.Round(W - PixelUi.Measure(v) - 6f), H - 14, v, PixelUi.Dim);
+        }
+
         static void DrawDemoMark(Vector3 lp)
         {
             string mark = Loc.T("ui.demo.mark");
