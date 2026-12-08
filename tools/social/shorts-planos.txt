@@ -2,16 +2,16 @@
 #   name|room|keys|from s|seconds|music track (Assets/Audio/Music, no .wav)|music from s|extra game arguments
 # keys: @G @B @S @M @F @L @K @R (the powers each zone is reached with) or a list.
 01-guardian-de-la-grieta|G11|PURIFICAR,LIANAS,ESQUIVE|13.4|10|boss_guardian|0|-nucleoPilot jefe-ataques
-02-la-grieta-despierta|G4|@G|1.2|9|theme_grieta_viva|16|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5,Wait:4
+02-la-grieta-despierta|G4|@G|1.2|9|theme_grieta_viva|16|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 4,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:6.2,WalkTo:19.5,Wait:0.2,WalkTo:28,JumpAt:29.4,WalkTo:36,JumpAt:36.6,WalkTo:46.5,Wait:0.1,WalkLeftTo:45.8,JumpLeft:0.9,WalkLeftTo:39.5,Hop:0.3
 03-el-pueblo|P2||0.8|9|prologue_theme|0|-nucleoFeet 3,13 -nucleoPilot guion -nucleoGuion JumpAt:29.5,WalkTo:52
-04-campamento-de-orin|G1|@G|0.8|9|theme_grieta|0|-nucleoFeet 24,15 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13 -nucleoPilot guion -nucleoGuion WalkLeftTo:16,Wait:6
-05-el-mirador|G12|@G|0.8|9|theme_grieta|30|-nucleoFlags G11:boss -nucleoPilot mirador
-06-esquive|G6|@B|0.3|8|theme_grieta_viva|40|-nucleoPurified G6 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoLifeNear -nucleoFeet 33,11 -nucleoPilot guion -nucleoGuion WalkLeftTo:27,Ram:-1,WalkLeftTo:17,JumpRam:-0.22,WalkLeftTo:7,Wait:0.3,Ram:1,WalkTo:18,JumpRam:0.22,WalkTo:30
-07-trepar|K6|@R|0.5|9|theme_cornisa_viva|12|-nucleoFeet 15,64 -nucleoPilot guion -nucleoGuion WallClimb:5
+04-campamento-de-orin|G1|@G|0.8|9|theme_grieta|0|-nucleoFeet 34,15 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13 -nucleoPilot guion -nucleoGuion WalkLeftTo:17,Hop:0.3,WalkLeftTo:8.5,GoTo:11.5,Hop:0.3,GoTo:26
+05-el-mirador|G12|@G|0.8|9|theme_grieta|30|-nucleoFlags G11:boss -nucleoPilot guion -nucleoGuion JumpAt:11.8,WalkTo:24,WalkLeftTo:15,WalkTo:28,JumpAt:28.3,WalkTo:42
+06-esquive|G6|@B|0.3|8|theme_grieta_viva|40|-nucleoPurified G6 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoLifeNear -nucleoFeet 33,11 -nucleoPilot guion -nucleoGuion WalkLeftTo:27,Ram:-1,WalkLeftTo:17,JumpRam:-0.22,WalkLeftTo:7,Wait:0.3,Ram:1,WalkTo:18,JumpRam:0.22,WalkTo:29,Ram:-1,WalkLeftTo:14
+07-trepar|K6|@R|2.2|9|theme_cornisa_viva|12|-nucleoFeet 15,64 -nucleoPilot guion -nucleoGuion WallClimb:8.42,GoTo:4,Hop:0.3
 08-setas-del-bosque|B6|@F|0.4|9|theme_bosque_viva|0|-nucleoFeet 40,9 -nucleoPilot lanzar
 09-pisoton|F7|@F|0.2|8|theme_hornos_viva|0|-nucleoFeet 25,12 -nucleoPilot guion -nucleoGuion JumpAt:33,Stomp:0.22,WalkTo:40,Wait:0.4,Stomp:0.4,WalkTo:50
-10-columnas-de-lava|N2|@R|3.1|10|boss_sombra|0|-nucleoAt 21,3 -nucleoBossIntro short -nucleoBossAttack Lava -nucleoBossHealth 60 -nucleoTanque -nucleoPilot combate -nucleoPilotTerco
-11-lagos-turquesa|L3|@L|0.3|9|theme_lagos|0|-nucleoBloomAt 1.0 -nucleoFeet 30,21 -nucleoPilot guion -nucleoGuion WalkTo:60
-12-guardiana-del-bosque|B10|PURIFICAR,LIANAS|13.5|10|boss_guardiana_2|0|-nucleoPilot jefe-ataques
-13-serpiente-de-cristal|L8|@L|4.5|10|boss_serpiente|0|-nucleoTanque -nucleoPilot guion -nucleoGuion WalkTo:10.3,GoTo:7,GoTo:10.3,Hop:0.3,GoTo:7,GoTo:10.3,GoTo:7,Hop:0.3,GoTo:10.3,GoTo:7,GoTo:10.3,GoTo:7,GoTo:10.3,GoTo:7,GoTo:10.3,Hop:0.3,GoTo:7,GoTo:10.3
-14-el-bosque-florece|B6|@B|0.6|8|theme_bosque_viva|24|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:36,WalkTo:50
+10-columnas-de-lava|N2|@R|3.1|10|boss_sombra|0|-nucleoAt 21,3 -nucleoBossIntro short -nucleoBossHealth 60 -nucleoPilot combate -nucleoPilotCauto
+11-lagos-turquesa|L3|@L|0.3|9|theme_lagos|0|-nucleoBloomAt 1.0 -nucleoFeet 21,14 -nucleoPilot guion -nucleoGuion JumpAt:23.6,WalkTo:38,JumpAt:40.5,WalkTo:66.6,GoTo:62.5,GoTo:56
+12-el-ahogado|M3|@M|8|10|boss_ahogado|0|-nucleoBossHealth 70 -nucleoPilot combate
+13-serpiente-de-cristal|L8|@L|5.0|10|boss_serpiente|0|-nucleoAt 28.5,17 -nucleoPilot combate
+14-el-bosque-florece|B6|@B|0.6|8|theme_bosque_viva|24|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:34.8,JumpAt:35.2,JumpAt:38.2,JumpLeft:0.9,WalkLeftTo:30
