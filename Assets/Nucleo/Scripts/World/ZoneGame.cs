@@ -710,6 +710,8 @@ namespace Nucleo.World
                     () => guardian != null ? guardian.transform.position.x : giant.transform.position.x);
                 // -nucleoPilotChoque <n>: from La Sombra's n-th copy on, meet her copied embestida with the golem's own
                 if (int.TryParse(ArgValue("-nucleoPilotChoque", ""), out int clash)) fightPilot.clashFrom = clash;
+                // -nucleoPilotEsquive: dodge with the dash instead of jumping (trailer captures, tools/press/trailer-planos.txt)
+                fightPilot.dodgeDash = Arg("-nucleoPilotEsquive");
                 // -nucleoGuion "Stomp:0.4,...": those steps first (use an ability, so La Sombra has something to copy), then
                 // the fight pilot (jefes-mecanicas.md N2 captures)
                 if (ArgValue("-nucleoGuion", "") != "")
