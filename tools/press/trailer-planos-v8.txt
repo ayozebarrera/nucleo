@@ -1,0 +1,61 @@
+# Planos del tráiler v8 (tools/press/trailer.sh, demo en itch: 2026-12-07), en orden de montaje. Una línea por elemento:
+#   musica|nombre|pista|desde|entrada|salida|bpm   empieza una sección de música en este punto del montaje (pista de
+#                                                  Assets/Audio/Music sin .wav, desde s, fundidos de entrada y salida en s)
+#   plano|nombre|sala|llaves|desde|duración|fx|argumentos extra
+#   negro|nombre|segundos                           negro y silencio (cierra la sección de música anterior)
+#   sfx|nombre|efecto|dB                            un efecto del juego (Assets/Audio/Sfx, sin .wav) en este punto
+#   titulo|nombre|||desde|duración|fx|argumentos    pantalla de título sin menú (-nucleoTitle -nucleoTitleNoMenu); sin
+#                                                  argumentos, el logo centrado (-nucleoTitleCentered). El cierre: la sala
+#                                                  del corazón (N3) latiendo bajo el logo, que se enciende en el golpe
+#                                                  (-nucleoTitleLogoHit: en el primer fotograma grabado)
+# duración: segundos, o "<n>b" = n pulsos del bpm de la sección (los cortes caen en el compás).
+# fx: fundidos a negro del plano, "i<s>" de entrada, "o<s>" de salida (p. ej. i0.8o0.15); "-" = corte seco; "s<s>" salta
+# los primeros s segundos de la toma (se graba más larga y el montaje elige la ventana; el rótulo cuenta desde el
+# inicio de la toma: sumar s a -nucleoCaptionDelay y a -nucleoCaptionFor).
+# llaves: @G @B @S @M @F @L @K @R @H (los poderes con los que se llega a cada zona, ver trailer.sh).
+# desde: tiempo de captura en que empieza la grabación: el piloto ya va en marcha (el gólem nunca está quieto en cuadro).
+# Una intención por toma y una sola dirección (o la que pida el obstáculo); -nucleoPelea: el guion pega a los bichos
+# que se cruza. Todos sin HUD e invulnerables.
+# Rótulos encima del juego: -nucleoCaptionOver <clave loc> (-nucleoCaptionDelay/-nucleoCaptionIn/-nucleoCaptionFor: el
+# corte cae primero y el rótulo entra fundido un instante después), etiqueta pequeña en la
+# esquina: -nucleoLabel <clave | @zone | @room>. -nucleoBossHud deja la barra del jefe.
+#
+# v8 (2026-12-07): ~73 s para la demo gratis en itch. Acto 1 en dos compases (el pueblo y el campamento con Orin); el
+# acto 2 sobre la misma pista C (35 compases, el golpe del título en el 35): zonas con La Grieta (la zona de la demo),
+# habilidades nuevas (esquive, lanzar, trepar encadenando saltos, pisotón), los 6 jefes rehechos (B10, N2 y sus columnas
+# de lava, R9, M3, L8, F6) en 40 pulsos, el mundo que despierta y el latido de N3. Sin el final (ni la elección ni sus
+# viñetas). Cartel: el logo sobre N3 y "Demo gratis en itch.io" (--endline, rotulo.py).
+# --- Acto 1: arranque tranquilo, sin texto (tema de la Grieta, 64 BPM: 8 pulsos = 2 compases); el fundido corto del
+# campamento llega a negro en el pulso 9, donde entra el acto 2.
+musica|a|theme_grieta|0|1.5|1.2|64
+plano|01-pueblo|P2||0.8|4b|i1.0o0.15|-nucleoFeet 3,13 -nucleoPilot guion -nucleoGuion JumpAt:29.5,WalkTo:52
+plano|03-campamento|G1|@G|0.8|4b|i0.15o0.4|-nucleoFeet 7,15 -nucleoFlags campamento:montado;G11:boss -nucleoRastros 4,11,12,13 -nucleoPilot guion -nucleoGuion WalkTo:37
+# --- Acto 2: pista C (tools/audio/synth/gen_trailer_c.py, 1800/13 BPM, un pulso = 13 fotogramas): zonas y mapa 1-10,
+# habilidades 11-18, rastro 19-20 (respiro, riser y un pulso de silencio), jefes 21-30, el mundo 31-34, título en el 35.
+musica|b|@trailer_c|0|0|0.02|138.4615384615
+plano|10-z-grieta|G2|@G|0.8|5b|-|-nucleoFeet 2,13 -nucleoPilot guion -nucleoGuion JumpAt:7,WalkTo:25 -nucleoCaptionDelay 0.25 -nucleoCaptionIn 0.35 -nucleoCaptionOver press.trailer.zonas -nucleoCaptionFor 2.0 -nucleoLabel @zone
+plano|11-z-bosque|B7|@B|0.6|5b|-|-nucleoPurified B7 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 8,18 -nucleoPilot guion -nucleoGuion WalkTo:50 -nucleoLabel @zone
+plano|12-z-lagos|L1|@L|0.6|5b|-|-nucleoFeet 19,14 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpAt:24,WalkTo:44 -nucleoLabel @zone
+plano|13-z-aguas|M6|@M|0.3|5b|-|-nucleoPurified M6 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags M3:boss -nucleoFeet 28,10 -nucleoPilot guion -nucleoGuion JumpAt:40.6,WalkTo:58 -nucleoLabel @zone
+plano|14-z-hornos|F1|@F|0.6|5b|-|-nucleoFeet 24,12 -nucleoPelea -nucleoPilot guion -nucleoGuion WalkTo:39 -nucleoLabel @zone
+plano|15-z-cornisa|K1|@K|0.6|5b|-|-nucleoLifeNear -nucleoFeet 36,8 -nucleoPilot guion -nucleoGuion JumpAt:47.5,WalkTo:80 -nucleoLabel @zone
+plano|16-z-ruinas|R2|@R|0.6|5b|-|-nucleoFeet 33,12 -nucleoPilot guion -nucleoGuion WalkTo:62 -nucleoLabel @zone
+plano|18-mapa|G4|@H|0.3|5b|-|-nucleoMap 1 -nucleoVisited G1,G2,G3,G4,G13,G5,G6,G7,G8,G9,G10,G11,G12,B1,B12,B2,B3,B8,B4,B13,B5,B6,B9,B10,B11,B7,M0,M1,M2,M3,M4,M5,M6,K1,K2,K3,K9,K4,K5,K6,K7,K8,F1,F2,F3,F4,F6,F5,F10,F9,F7,F8,L1,L11,L2,L3,L4,L5,L6,L7,L12,L8,L13,L10,H1,H2,R1,R2,R3,R7,R4,R5,R6,R8,R9,S1,S2,S3,S4,S5,S6,S7,N1 -nucleoPurified G1,G2,G3,G4,G13,G5,G6,G7,G8,G9,G10,G11,G12,B1,B12,B2,B3,B8,B4,B13,B5,B6,B9,B10,B11,B7,M0,M1,M2,M3,M4,M5,M6,K1,K2,K3,K9,K4,K5,K6,K7,F1,F2,F3,F4,F6,F5,F10,F9,F7,F8,L1,L11,L2,L3,L4,L5,L6,L7,L12,L8,L13,L10,H1,R1,R2,R3,R7,R4,R5,R6,R9,S1,S2,S3,S4,S5,S6 -nucleoFlags M3:boss;B10:boss;G11:boss;F6:boss;L8:boss;R9:boss -nucleoFeet 20,11 -nucleoPilot guion -nucleoGuion Wait:9
+plano|30-h-esquive|G6|@B|0.3|5b|-|-nucleoPurified G6 -nucleoLifeAge 3 -nucleoFlags G11:boss -nucleoLifeNear -nucleoFeet 33,11 -nucleoPilot guion -nucleoGuion WalkLeftTo:27,Ram:-1,WalkLeftTo:17,JumpRam:-0.22,WalkLeftTo:2 -nucleoCaptionDelay 0.25 -nucleoCaptionIn 0.35 -nucleoCaptionOver press.trailer.habilidades -nucleoCaptionFor 2.0 -nucleoLabel inv.power.ESQUIVE.name
+plano|36-inventario|G4|@H|0.3|4b|-|-nucleoMap 2 -nucleoInv full -nucleoInvSel PURIFICAR -nucleoInvTour ESQUIVE@0.35,LANZAR@0.75,TREPAR@1.1 -nucleoFeet 20,11 -nucleoPilot guion -nucleoGuion Wait:9
+plano|37-h-lanzar|P2|@F|0.8|6b|-|-nucleoFeet 20,13 -nucleoPilot guion -nucleoGuion Wait:0.3,Throw:0,Wait:0.7,Throw:1,Wait:0.7,Throw:0,Wait:2 -nucleoLabel inv.power.LANZAR.name
+plano|31-h-trepar|K6|@R|0.8|6b|-|-nucleoFeet 15,64 -nucleoPilot guion -nucleoGuion WallClimb:5 -nucleoLabel inv.power.TREPAR.name
+plano|32-h-setas|B2|@S|0.6|5b|-|-nucleoPurified B2 -nucleoLifeAge 3 -nucleoLifeNear -nucleoFlags B10:boss -nucleoFeet 22,22 -nucleoPilot guion -nucleoGuion WalkTo:31,WalkTo:46 -nucleoLabel inv.power.SETAS.name
+plano|33-h-pisoton|F7|@F|0.3|6b|-|-nucleoFeet 25,12 -nucleoPilot guion -nucleoGuion JumpAt:33,Stomp:0.22,WalkTo:40,Wait:0.4,Stomp:0.4 -nucleoLabel inv.power.PISOTON.name
+plano|40-rastro|K2|@K|0.2|8b|-|-nucleoFeet 1,13 -nucleoPilot guion -nucleoGuion WalkTo:28 -nucleoRastro 14@0.2 -nucleoCaptionDelay 0.25 -nucleoCaptionIn 0.35 -nucleoCaptionOver press.trailer.rastros -nucleoCaptionFor 2.6
+# jefes: 40 pulsos para seis; cada toma se graba más larga ("s<s>") y el montaje se queda con el aviso y el esquive
+plano|50-j-guardiana|B10|@S|0.3|7b|s1.3|-nucleoAt 30,3 -nucleoBossIntro short -nucleoBossAttack charge -nucleoBossHud -nucleoTanque -nucleoLifeHud -nucleoPilot combate -nucleoCaptionDelay 1.55 -nucleoCaptionIn 0.35 -nucleoCaptionOver press.trailer.jefes -nucleoCaptionFor 3.3
+plano|51-j-sombra|N2|@R|0.5|7b|s2.6|-nucleoAt 21,3 -nucleoBossIntro short -nucleoBossAttack Lava -nucleoBossHealth 60 -nucleoBossHud -nucleoTanque -nucleoLifeHud -nucleoPilot combate -nucleoPilotTerco
+plano|52-j-centinela|R9|@R|7.15|7b|s2.8|-nucleoAt 46,3 -nucleoBossHealth 45 -nucleoBossHud -nucleoTanque -nucleoLifeHud -nucleoPilot guion -nucleoGuion Wait:4.6,GoTo:36.2,JumpTo:34.1,JumpTo:32.6,JumpTo:31,PounceBoss:5,Punch,Punch,Punch,Punch,Wait:3
+plano|53-j-ahogado|M3|@M|9.4|6b|s1|-nucleoPilot combate -nucleoBossAttack stomp -nucleoBossHealth 70 -nucleoBossHud -nucleoTanque -nucleoLifeHud -nucleoPilotTerco
+plano|54-j-serpiente|L8|@L|5.8|6b|s0.5|-nucleoBossHud -nucleoTanque -nucleoLifeHud -nucleoPilot guion -nucleoGuion WalkTo:10.3,GoTo:7,GoTo:10.3,Hop:0.3,GoTo:7,GoTo:10.3,GoTo:7,Hop:0.3,GoTo:10.3,GoTo:7,GoTo:10.3,GoTo:7,GoTo:10.3
+plano|55-j-capataz|F6|@F|3.6|7b|s1|-nucleoAt 22,3 -nucleoBossWake 30 -nucleoCruciblesFull 1 -nucleoBossAttack charge -nucleoBossHealth 16 -nucleoBossHud -nucleoTanque -nucleoLifeHud -nucleoPilot guion -nucleoGuion WalkLeftTo:13,Face:1,Wait:0.6,Hop:0.4,WalkLeftTo:11.8,Punch,Punch,Punch,Wait:0.4,WalkTo:19
+plano|60-florece|B6|@B|0.6|6b|-|-nucleoBloomAt 0.9 -nucleoFeet 2,19 -nucleoPilot guion -nucleoGuion WalkTo:36 -nucleoCaptionDelay 0.25 -nucleoCaptionIn 0.35 -nucleoCaptionOver press.trailer.mundo -nucleoCaptionFor 2.2
+plano|61-ola|G4|@G|1.4|5b|-|-nucleoPurified G4 -nucleoLifeAge 3 -nucleoZoneCureAt 1.0 -nucleoFeet 1,11 -nucleoPelea -nucleoPilot guion -nucleoGuion JumpTo:4.5,WalkTo:19.5
+plano|63-corazon|N3|@H|0.2|5b|-|-nucleoFeet 2,15 -nucleoPilot guion -nucleoGuion WalkTo:18 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.0 -nucleoWorldEventEvery 2.5
+titulo|70-titulo|||1.0|16b|o3.0|-nucleoTitleCentered -nucleoTitleLogoHit -nucleoTitleRoom N3:10.5,16 -nucleoWorldEvent heartbeat -nucleoWorldEventAt 1.0 -nucleoWorldEventEvery 2.5

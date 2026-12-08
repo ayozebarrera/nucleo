@@ -24,6 +24,13 @@ namespace Nucleo.World
         public int clashFrom;
         /// <summary>Gap (m) between the golem and the lunge's front at which the pilot rams into it.</summary>
         public float clashGap = 3f;
+        /// <summary>Trailer captures (-nucleoPilotEsquive, needs ESQUIVE): the brain's evasive jumps and its steps out of a
+        /// danger become dashes (through the boss for a charge, out of the marked spot for a slam), at most one every
+        /// <see cref="dashEvery"/> s. The brain still believes it jumped; its held jump is dropped meanwhile.</summary>
+        public bool dodgeDash;
+        /// <summary>Least time (s) between two dodge dashes.</summary>
+        public float dashEvery = 0.7f;
+        float lastDash = -9f, noJumpUntil = -9f;
 
         /// <summary>The mind (punch and jump counts for the log).</summary>
         public BossPilotBrain Brain => brain;
@@ -60,6 +67,19 @@ namespace Nucleo.World
             // walking up to him (F6: dormant, he is reported already) a step may stop it; otherwise the brain decides every jump
             if (o.why == "approach" || BossHazards.State == "Dormant") jumpWas = Unstick(ref i, p, o.jump);
             else { jumpWas = o.jump; stuckT = 0f; stepJumpT = 0f; }
+            if (dodgeDash)
+            {
+                float now = Time.time;
+                bool jumpStart = o.why == "jump", leave = o.why == "leave" && Mathf.Abs(o.move) > 0.5f;
+                if ((jumpStart || leave) && now - lastDash >= dashEvery)
+                {
+                    float dir = leave ? Mathf.Sign(o.move) : Mathf.Sign(BossHazards.TargetAt.x - p.x);
+                    if (dir == 0f) dir = facing();
+                    i.move = dir; i.ramPressed = true; lastDash = now;
+                    if (jumpStart) noJumpUntil = now + 0.7f;
+                }
+                if (now < noJumpUntil) { i.jumpHeld = false; i.jumpPressed = false; jumpWas = true; if (o.why == "air") i.move = 0f; }
+            }
             if (BossHazards.ParryFrame >= f - 1)
             {
                 // a crystal flying at him (La Sombra's copied lanzar): face it and punch it back as it arrives
