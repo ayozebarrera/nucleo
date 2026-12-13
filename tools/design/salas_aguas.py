@@ -39,10 +39,10 @@ r.save({"1": "G10.2", "2": "M1.1"}, mapxy=(0, 9), scene="pozo",  # salas-flojas-
 r = Room("M1", "Charca negra", 60, 22)
 cave(r, 1, 2, 58, 20, top=2, bottom=1, seed=1).carve(5, 1, 8, 3)
 flood(r, 1, 58, 10, 20).carve(5, 1, 8, 9, "~").door_side("T", 5, 8, "1")
-r.fill(22, 6, 30, 9).put(35, 10, "u")                                 # a rock island in the air; a jellyfish just under the surface
+r.fill(22, 10, 30, 13).put(35, 10, "u")                               # a rock island level with the water (4 m up it needed TREPAR); a jellyfish just under the surface
 r.put(45, 20, "z")                                                    # a crab on the pond floor
 r.door_side("R", 14, 16, "2").carve(40, 0, 43, 9, "~").door_side("T", 40, 43, "3")   # the murky pool of La Sima (S7)
-r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, rastros=[dict(id="7", x=25, row=5)], mapxy=(0, 11), scene="arboleda",
+r.save({"1": "M0.2", "2": "M2.1", "3": "S7.2"}, rastros=[dict(id="7", x=25, row=9)], mapxy=(0, 11), scene="arboleda",
        note="Charca ancha: aire arriba, agua negra abajo. Un islote; una medusa justo bajo la superficie y un cangrejo en el fondo.")
 
 # ---------------------------------------------------------------- M2: the siphon (salas-repetitivas.md P8)

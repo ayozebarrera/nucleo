@@ -769,6 +769,10 @@ namespace Nucleo.World
                 float r = H01(x, y, 21);
                 // Each cell rolls once; each slot owns a band of the roll scaled by its density.
                 float a = 0.30f * pl.density, b = a + 0.20f * bk.density, c = b + 0.06f * ac.density, d = c + 0.035f * gl.density, e = d + 0.025f * stn.density;
+                // a lip over a drop or a hole (bug 2026-12-13, G10's canal): the front plants are wider than a cell and
+                // would hang in the air over it; only the slots behind the play plane stand there
+                bool lip = !IsSolidish(Grid.At(x - 1, y)) || !IsSolidish(Grid.At(x + 1, y));
+                if (lip && (r < a || r >= c)) continue;
                 if (r < a)
                     PutModelMapped(Pick(pl, x + y), top + new Vector3(0, -0.05f, -1.5f - 0.4f * H01(x, y, 22)), Size(pl, H01(x, y, 23)), x * 53f, MapFor(pl));
                 else if (r < b)

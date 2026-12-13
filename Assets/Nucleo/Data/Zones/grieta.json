@@ -544,8 +544,8 @@
     "#....o.....#~~~~#................#",
     "#..........#~~~~#................#",
     "#..........#~~~~#................#",
+    "#..........#~~~~#................#",
     "#..........#~~~~#........K.......#",
-    "#..........#~~~~#.....######.....#",
     "#~~~~~~~~~~~~~~~~~~~~~######~~~~~#",
     "#~~~~~~~~~~~~~~~~~~~~~######~~~~~#",
     "#~~~~~~~~~~~~~~~~~~~~~######~~~~~#",
@@ -592,7 +592,7 @@
    "boss": false,
    "mapX": 0,
    "mapY": 7,
-   "note": "La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). El fragmento 5 en un islote a 1 m del agua. Un canal baja por el suelo a Aguas muertas (M0). Solo alumbra el núcleo del gigante.",
+   "note": "La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). El fragmento 5 en un islote a ras del agua. Un canal baja por el suelo a Aguas muertas (M0). Solo alumbra el núcleo del gigante.",
    "sky": false,
    "scene": "anegada"
   },
