@@ -218,6 +218,18 @@ try:
     VINE_RISE_M, VINE_REACH, WALL_RISE_M, HEADROOM_M = _vine_jump()
 except (OSError, ValueError, KeyError, AttributeError):   # outside the project: the numbers of 2026-12-04
     VINE_RISE_M, VINE_REACH, WALL_RISE_M, HEADROOM_M = 1.66, 5, 2.3, 0.7
+def _dash_cells(motor_json=None):
+    """Cells one air dash (ESQUIVE) carries the body across: ramSpeed * ramTime plus the tail at ramEndSpeed
+    (giant-motor.json), less one cell for the lip the 2-cell body needs (the developer's F3 run, 2026-12-13: a vine
+    jump plus a dash reaches the trace ledge)."""
+    m = json.load(open(motor_json or os.path.join(_ROOT, "Assets/Nucleo/Data/giant-motor.json"), encoding="utf-8"))
+    return int(float(m["ramSpeed"]) * float(m["ramTime"]) + float(m["ramEndSpeed"]) * float(m["ramTail"])) - 1
+
+
+try:
+    DASH_CELLS = _dash_cells()
+except (OSError, ValueError, KeyError):
+    DASH_CELLS = 6
 WATER = "~{^<>"                # deep water and currents (lagos-turquesa.md, "Modelo del validador")
 CURRENTS = {"^": (0, -1), "<": (-1, 0), ">": (1, 0)}
 
@@ -231,7 +243,7 @@ def solid(ch, keys):
     return False
 
 
-_TAG_RANK = {"w": 0, "v": 1, "c": 2, "s": 3, "J": 4, "j": 5}
+_TAG_RANK = {"w": 0, "v": 1, "c": 2, "s": 3, "J": 4, "j": 5, "D": 6}
 
 
 def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), graph_out=None):
@@ -258,6 +270,7 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
         return solid(g[y][x], keys)
 
     stomp = "PISOTON" in keys
+    dash = "ESQUIVE" in keys
     water = "AGUA" in keys
 
     def wet(xx, yy):
@@ -377,12 +390,17 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
             return None        # fell into the water: the game puts the giant back on the last floor (LD1)
         return y
 
+    both_memo = {}
+
     def both(nx, ny):
         """A fall lands as always; with PISOTON it may also stop on a bounce point (c, D, t, X, w) on the way."""
-        r = [(nx, land(nx, ny))]
-        if stomp:
-            r.append((nx, land(nx, ny, True)))
-        return r
+        k = (nx, ny)
+        if k not in both_memo:
+            r = [(nx, land(nx, ny))]
+            if stomp:
+                r.append((nx, land(nx, ny, True)))
+            both_memo[k] = r
+        return both_memo[k]
 
     def moves(x, y):
         out = []
@@ -419,12 +437,16 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
                 rise = (y - s) + BOUNCE_ROWS + 1
             other = straddle(x, y)                     # off a 1-wide vine the centred body rises over 3 cells
             rises = lambda k: fits(x, y - k) and (other is None or fits(other, y - k))
+            apexes = set()
             for dx in range(-reach, reach + 1):
                 for up in range(1, rise + 1):
                     nx, ny = x + dx, y - up
                     # the arc must be free: rise in place, then move across at the top
                     if all(rises(k) for k in range(1, up + 1)) and all(fits(x + (dx * i) // max(1, abs(dx)), ny) for i in range(1, abs(dx) + 1)):
                         out.extend(p + ("j%d" % up,) for p in both(nx, ny))
+                        if dash and not swim(x, y):   # ESQUIVE: one air dash, flat, from the top of the arc (F3's trace
+                            # ledge); never from a swim (the game dashes on land and in the air only)
+                            apexes.add((nx, ny))
                     # the apex itself when the feet reach a top door's row (it exits there): the real arc moves across
                     # while it rises, so it may rise k rows, cross, and rise the rest under the opening
                     if ny <= 0 and fits(nx, 0) and any(
@@ -435,6 +457,16 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
                 if dx != 0 and (other is None or rises(1)) and \
                         all(fits(x + (dx * i) // abs(dx), y - 1) for i in range(1, abs(dx) + 1)):
                     out.extend(p + ("J",) for p in both(x + dx, y - 1))
+            dashed = set()
+            for ax, ay in apexes:                      # each top of an arc dashes once each way
+                for sgn in (-1, 1):
+                    for k in range(1, DASH_CELLS + 1):
+                        c = (ax + sgn * k, ay)
+                        if not fits(*c):
+                            break
+                        if k > 1 and c not in dashed and c not in apexes:
+                            dashed.add(c)
+                            out.extend(p + ("D",) for p in both(*c))
         if vine(x, y) or swim(x, y):              # climb (or swim) up and down
             other = straddle(x, y)
             for dy in (-1, 1):

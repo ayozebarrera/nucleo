@@ -62,7 +62,7 @@ namespace Nucleo.World
             }
             if (nav.LegIndex != navLeg)
             {
-                if (navLeg >= 0) MundoRoomEnd(true, "");
+                if (navLeg >= 0) { MundoRoomEnd(true, ""); if (navCur != null && navCur.side == "G") StartCoroutine(ExpedicionGrant(navCur)); }
                 navLeg = nav.LegIndex; navCur = nav.CurrentLeg; navBest = int.MaxValue; navBestT = now; navLegT = now; navStillT = now; navAnchor = giant.transform.position; navHits = 0; navShot = false;
                 var l = nav.CurrentLeg;
                 Debug.Log($"[Mundo] entra {l.room} puerta={l.entry} sale={(l.exit == "" ? "-" : l.exit)} zona={l.zone} t={now - t0:F1}");

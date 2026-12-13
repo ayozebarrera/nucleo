@@ -29,7 +29,7 @@ import mundo_recorrido as mr  # noqa: E402
 from salas_lib import ROOMS  # noqa: E402
 
 ZONES = ["lagos", "aguas", "hornos", "sima", "cornisa", "ruinas", "pozo", "nucleo"]
-TAGS = {"w": 0, "J": 1, "v": 2, "s": 3, "c": 4}
+TAGS = {"w": 0, "J": 1, "v": 2, "s": 3, "c": 4, "D": 5}   # D: jump then one air dash (ESQUIVE)
 ZONE_OF = {}
 
 

@@ -1185,6 +1185,7 @@ namespace Nucleo.World
         void LoadRoom(string id, string door, Vector2? feet, bool storySet = false)
         {
             Shader.SetGlobalFloat("_NucleoStoryDrain", 0f); // a vignette's grey never outlives its room
+            ExpedicionBeforeRoom(FindRoom(id, false)); // -nucleoSinEnemigos: a boss room starts beaten (ZoneGame.Expedicion.cs)
             // An old save made at an altar that has since moved into a rest room of its own (decision 2026-12-03, G4 -> G13,
             // B4 -> B13): wake in that rest room, at its altar (QA placements keep the exact room).
             if (feet.HasValue && !Arg("-nucleoAt") && !Arg("-nucleoFeet"))
@@ -2892,6 +2893,7 @@ namespace Nucleo.World
             }
             if (DemoTick()) { CaptureIfDue(); return; } // the demo's closing screen (ZoneGame.Demo.cs; never in the full game)
             if (!paused && state != null) state.playTime += Time.unscaledDeltaTime;
+            ExpedicionTick(); // -nucleoVelocidad (ZoneGame.Expedicion.cs)
             heartToast.Tick(Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime);
             if (heartStonePickupAt >= 0f && ShotClock >= heartStonePickupAt && giant != null) { heartStonePickupAt = -1f; CollectHeartStone(giant.transform.position); }
             if (abilityPanel.Open)

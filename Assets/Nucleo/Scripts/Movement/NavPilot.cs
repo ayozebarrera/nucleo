@@ -30,6 +30,15 @@ namespace Nucleo.Movement
             public string[] grid;
             /// <summary>The flow field, six ints per cell: x, y, next x, next y, tag, distance.</summary>
             public int[] cells;
+            /// <summary>A goal leg (side "G", tools/qa/expedicion_plan.py): the item's grid char ('K' altar, 'N' node...),
+            /// the keys it should give, and whether they come from the story (a talk) rather than the item itself.</summary>
+            public string goal = "";
+            /// <inheritdoc cref="goal"/>
+            public string[] grant;
+            /// <inheritdoc cref="goal"/>
+            public bool story;
+            /// <summary>A goal leg: the item's cell (x, row 0 = top) the body lines up on.</summary>
+            public int gx, gy;
         }
 
         /// <summary>A tramo: the legs in order.</summary>
@@ -45,7 +54,7 @@ namespace Nucleo.Movement
         }
 
         /// <summary>Move tags (tools/qa/recorrido_mundo_plan.py TAGS; 10 + N = jump N rows up then across).</summary>
-        public const int Walk = 0, Hop = 1, Climb = 2, StompThrough = 3, Current = 4, JumpBase = 10;
+        public const int Walk = 0, Hop = 1, Climb = 2, StompThrough = 3, Current = 4, Dash = 5, JumpBase = 10;
 
         readonly Plan plan;
         readonly Func<string> room;
@@ -102,7 +111,7 @@ namespace Nucleo.Movement
 
         string lastRoom;
         // a jump under way: the cell it started from, the rows to rise and the landing cell
-        bool jumping, jumpMushroom, jumpVine, jumpWall; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
+        bool jumping, jumpMushroom, jumpVine, jumpWall, jumpDash, dashed; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
         // an action on an obstacle under way
         float actStart = -1f; char actChar; bool approaching; int actDir; int actX, actY;
         // stomp through under way
@@ -235,6 +244,9 @@ namespace Nucleo.Movement
                 float tx = jumpTx + 1f;
                 // across as soon as it is off the floor: a wall on the way only stops it sideways, it keeps rising
                 if (jumpHop || jumpVine || high || risen > 0.6f || el > 0.42f) i.move = Mathf.Abs(tx - p.x) > 0.12f ? Mathf.Sign(tx - p.x) : 0f;
+                // a jump then one air dash (salas_lib "D", ESQUIVE): at the top of the arc, toward the landing, once
+                if (jumpDash && !dashed && !onGround && (high || el > 0.35f) && Mathf.Abs(tx - p.x) > 1.2f)
+                { i.move = Mathf.Sign(tx - p.x); i.ramPressed = true; dashed = true; }
                 if (inWater && !jumpHop) i.vertical = !high ? 1f : 0f; // never "up" beside a vine: it would grab it again
                 if (inWater && UpCurrentAbove(l, p)) i.jumpHeld = false; // M5: the current above lifts it, no rise
                 // a jump onto a vine (the landing cell is one): touching it in the air is not holding it, up grabs it
@@ -285,6 +297,7 @@ namespace Nucleo.Movement
             if (ck != lastCellKey) { lastCellKey = ck; cellSince = time; }
             bool stuck = time - cellSince > 3f;
 
+            if (dist == 0 && l.side == "G") return Goal(i, l, p, time);
             if (dist == 0) return Leave(i, l, p, onVine, inWater, time);
 
             // something solid in the game where the validator expects a way: open it
@@ -374,6 +387,11 @@ namespace Nucleo.Movement
                 case StompThrough:
                     stompStart = time;
                     break;
+                case Dash:
+                    // a full jump (off the vine if holding one) and the dash at its top, toward the landing cell
+                    StartJump(time, p, sx, sy, nx, 2, false);
+                    jumpDash = true;
+                    break;
                 default:
                     if (tag >= JumpBase)
                     {
@@ -419,7 +437,7 @@ namespace Nucleo.Movement
         {
             jumping = true; jumpStart = time; jumpUp = Mathf.Max(1, up); jumpTx = nx; jumpBaseY = p.y; jumpHop = hop;
             // off a vine the move goes from the take-off: a jump straight up the vine just catches it again (F3)
-            jumpVine = Holding && !grounded(); jumpWall = false;
+            jumpVine = Holding && !grounded(); jumpWall = false; jumpDash = false; dashed = false;
             jumpMushroom = up >= 3 && (At(sx, sy) == 'm' || At(sx + 1, sy) == 'm');
             cellSince = time;
         }
@@ -532,6 +550,29 @@ namespace Nucleo.Movement
                     break;
             }
             Status = $"abre '{actChar}' ({actX},{actY}) intento {ObstacleTries}";
+            return i;
+        }
+
+        float goalSince = -1f; int goalLeg = -1;
+        /// <summary>Set when a goal leg is done: the item was reached and used (the driver checks what it gave).</summary>
+        public int GoalsDone { get; private set; }
+
+        // A goal leg (side "G"): line up on the item, use it (a charge on a node or a knot, up + interact on a trace or a
+        // pickup; an altar or a rest altar takes by touch), then go on to the next leg, in the same room.
+        GiantInput Goal(GiantInput i, Leg l, Vector3 p, float time)
+        {
+            if (goalLeg != LegIndex) { goalLeg = LegIndex; goalSince = time; }
+            float el = time - goalSince, tx = l.gx + 0.5f;
+            bool charge = l.goal is "N" or "a" or "f";
+            Status = $"objetivo '{l.goal}' ({l.gx},{l.gy}) {el:F1}s";
+            if (el < 1.5f && Mathf.Abs(tx - p.x) > 0.3f && !charge) { i.move = Mathf.Sign(tx - p.x) * 0.6f; return i; }
+            if (charge) i.chargeHeld = el < 0.9f;
+            else if (l.goal is "rastro" or "objeto" && el < 1.9f) { i.vertical = 1f; i.interactPressed = el % 0.5f < 0.05f; }
+            if (el > (charge ? 2.4f : 2.2f) && LegIndex + 1 < plan.legs.Length)
+            {
+                GoalsDone++;
+                JumpToLeg(LegIndex + 1);
+            }
             return i;
         }
 

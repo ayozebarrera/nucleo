@@ -475,6 +475,8 @@ namespace Nucleo.World
             foreach (char ch in "cDFkwMKNSXBAmLQneobqgjzuyWsxdrtafCRpE")
                 foreach (var cells in g.Groups(ch))
                 {
+                    // the expedition (-nucleoSinEnemigos, ZoneGame.Expedicion.cs): a reachability run, not a fight
+                    if (ZoneGame.Current != null && ZoneGame.Current.SinEnemigos && ZoneGame.EnemyChars.IndexOf(ch) >= 0) continue;
                     if (lifeCfg != null && LivingWorld.CountsForRespawn(ch, lifeCfg))
                     {
                         bool back = LivingWorld.EnemyReturns(lifeState, ch, enemyIndex++, lifeCfg);
