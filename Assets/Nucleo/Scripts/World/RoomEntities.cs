@@ -653,17 +653,20 @@ namespace Nucleo.World
                 (-2.2f, 0.7f, 0.16f, 0.8f, 0.35f, -0.5f, -30f),
                 (2.45f, 0.55f, 0.14f, 0.7f, 0.3f, -0.3f, 34f),
             };
+            var pieces = new System.Collections.Generic.List<Renderer>();   // what the corrupt heart collides with
             for (int i = 0; i < shrooms.Length; i++)
             {
                 var m = shrooms[i];
                 float x = m.x * k, sh = m.sh * k, r = m.r * k, lean = (healed ? 0.08f : 0.35f) * Mathf.Sign(m.droop) * k;
                 var stalk = Mesh("Stalk", Stalk(sh, r, lean, s + i), stemMat, new Vector3(x, bottom - 0.1f, m.z));
                 trunk.Add((stalk.GetComponent<Renderer>(), bottom + sh * 0.5f));
+                pieces.Add(stalk.GetComponent<Renderer>());
                 // The cap: domed and level when alive; when dead it hangs limp off the side of the stalk.
                 var capPos = new Vector3(x + lean, bottom + sh - 0.05f, m.z);
                 var rot = healed ? Quaternion.Euler(0, 0, ProcMesh.Hash(i, 4, 0, s) * 5f) : Quaternion.Euler(0, 0, m.droop);
                 var cap = Mesh("Cap", ProcMesh.Rock(s + 10 + i, new Vector3(m.cw * k, m.ch * k, m.cw * k * 0.75f), 1, 0.12f, 0.85f), capMat, capPos, rot);
                 trunk.Add((cap.GetComponent<Renderer>(), capPos.y));
+                pieces.Add(cap.GetComponent<Renderer>());
                 if (healed && m.cw > 1f)
                     for (int j = 0; j < 4; j++) // pale glowing spots on the bigger caps
                         Mesh("Spot", ProcMesh.Rock(s + 30 + i * 4 + j, new Vector3(0.2f, 0.09f, 0.2f) * k, 0, 0.05f), kit.altar,
@@ -681,9 +684,21 @@ namespace Nucleo.World
                 trunk.Add((t.GetComponent<Renderer>(), bottom));
             }
             if (healed) return;
+            // The corrupt heart blocks with the mushrooms as drawn, one box per stalk and per cap (developer's playtest
+            // 2026-12-13: the 5 x 5 box of its cells stood a metre of invisible wall over the great cap and beside the
+            // small ones). Healed, none: it is scenery the giant walks in front of.
+            solid = RoomView.SolidBox(transform, Cells);
+            Destroy(solid.GetComponent<BoxCollider>());
+            foreach (var pr in pieces)
+            {
+                var b = pr.bounds;
+                var c = solid.transform.InverseTransformPoint(b.center);
+                var box = solid.AddComponent<BoxCollider>();
+                box.center = new Vector3(c.x, c.y, 0f);
+                box.size = new Vector3(Mathf.Max(0.2f, b.size.x), Mathf.Max(0.2f, b.size.y), 3f);
+            }
             // The strangling crust: lumps gripping the stalks and smothering the mound, a magenta seam pulsing up the
             // great stalk between them, shards jutting out.
-            solid = RoomView.SolidBox(transform, Cells);
             crust = new GameObject("Corruption");
             crust.transform.SetParent(transform, false);
             crustMat = new Material(kit.crust);
