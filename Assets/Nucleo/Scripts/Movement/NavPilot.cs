@@ -111,6 +111,7 @@ namespace Nucleo.Movement
 
         string lastRoom;
         float arriveTime = -9f;
+        bool airDashed;
         // a jump under way: the cell it started from, the rows to rise and the landing cell
         bool jumping, jumpMushroom, jumpVine, jumpWall, jumpDash, dashed; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
         // an action on an obstacle under way
@@ -188,7 +189,7 @@ namespace Nucleo.Movement
                 else if (CurrentLeg != null && CurrentLeg.room == r) Deviation = null; // back into the room being walked
                 else Deviation = r;
             }
-            if (grounded() || climbing()) arriveTime = -9f;   // landed (or caught a vine): the arrival rules below are over
+            if (grounded() || climbing()) { arriveTime = -9f; airDashed = false; }   // landed (or caught a vine): the arrival rules below are over
             var input = Drive(time);
             // just in through a door in the roof: fall clear of it first (L5: in the water under its top door, rising to
             // the next cell swam straight back out into L3)
@@ -235,6 +236,9 @@ namespace Nucleo.Movement
             // the last room of the tramo: nothing more to do
             if (string.IsNullOrEmpty(l.exit)) { Status = $"fin ({bx},{by})"; return i; }
 
+            // a goal under way goes on to its end, off the field too (G6: the relic rises inside the healed node,
+            // cells the field never had)
+            if (l.side == "G" && goalLeg == LegIndex) return Goal(i, l, p, time);
             // an action on an obstacle under way
             if (actStart >= 0f) return Act(time, i);
             // a stomp through dry roots
@@ -272,7 +276,7 @@ namespace Nucleo.Movement
                                 if (field.TryGetValue(Key(cx, my), out var b) && b.dist > 0 && b.nx != jumpTx)
                                 {
                                     jumpTx = b.nx; jumpUp = Mathf.Max(1, my - b.ny); jumpStart = time; jumpBaseY = p.y;
-                                    jumpMushroom = true; el = 0f;
+                                    jumpMushroom = true; el = 0f; jumpDash = b.tag == Dash; dashed = false;
                                     goto bounced;
                                 }
                         }
@@ -401,6 +405,9 @@ namespace Nucleo.Movement
                 float ly = l.h - 1 - ny;
                 i.vertical = 1f;
                 i.move = p.y >= ly - 0.2f && Mathf.Abs(nx + 1f - p.x) > 0.15f ? Mathf.Sign(nx + 1f - p.x) : 0f;
+                // the way is a dash from the top of the arc (L3: a mushroom's bounce, then the air dash to the ledge)
+                if (tag == Dash && !airDashed && VelocityY != null && VelocityY() < 1.5f && Mathf.Abs(nx + 1f - p.x) > 1.2f)
+                { i.move = Mathf.Sign(nx + 1f - p.x); i.ramPressed = true; airDashed = true; }
                 Status = $"en el aire hacia ({nx},{ny})";
                 return i;
             }
@@ -458,7 +465,7 @@ namespace Nucleo.Movement
                             float ty = l.h - 1 - ny;
                             // ...while the vine goes on above the feet: at its top the game lets go of the body and a
                             // jump in the air does nothing (G3's cavity: its vines end two rows under the floor)
-                            if (p.y < ty + 0.4f && !stuck && VineCell(sx, sy - 1)) { i.vertical = 1f; break; }
+                            if (p.y < ty + 0.4f && !stuck && (VineCell(sx, sy - 1) || (VelocityY != null && VelocityY() > 0.1f))) { i.vertical = 1f; break; }
                             // a tapped hop carries ~3 m; farther (G3's cavity: 5 cells from its vines to the floor) the
                             // full jump
                             StartJump(time, p, sx, sy, nx, 1, Mathf.Abs(nx - sx) < 3);
