@@ -1,8 +1,15 @@
 # Roadmap: lista de pendientes
 
 > Lista viva del juego. Se actualiza en cada hito, para no perder nada si se corta la sesión.
-> Última actualización: 2026-12-07.
+> Última actualización: 2026-12-13.
 > Estados: **[en marcha]**, **[siguiente]**, **[cola]**, **[decide el desarrollador]**, **[jugar/escuchar]**.
+
+## 00. Sesión 2026-12-13: salas de agua y un pase.sh fiable
+
+- **HECHO (en main):** G10 tenía el canal a M0 tapado por roca (562317e); el islote de la esquirla y el de M1 (rastro 7) estaban fuera del alcance de un nado: ahora a ras del agua (61ed68d, 1a9e201); plantas de primer plano ya no cuelgan sobre huecos. Probado por el desarrollador (G10, M1 hasta el Ahogado).
+- **HECHO:** lint `puerta-inalcanzable` / `sala-sin-salida`; paso **primera visita** en pase.sh (`tools/qa/primera-visita.sh`, aceptadas en `design/mapa/vuelta-luego.json`); dash en el aire en el modelo (F3: salto de liana + dash, confirmado por el desarrollador).
+- **[en marcha] Expedición por checkpoints** (pedido del desarrollador): el mundo entero en el juego, sin enemigos, poderes en orden, cortado de llave a llave; cada tramo arranca de su checkpoint, se lanzan en paralelo y pase.sh solo lanza los tramos que pasan por salas cambiadas. Primera pasada entera (05f4057): 146 tramos bien, 108 atascos, casi todos de la herramienta (cascadas, dash en agua ya quitado, saltos a x2, vetas por botón, contadores FRAGMENTO/PIEDRA_CORAZON). No entra en pase.sh hasta 0 atascos falsos.
+- **[decide el desarrollador]:** parche 1.0.3 con los arreglos de G10/M1 (la 1.0.2 de itch tiene los fallos).
 
 ## 0. Cola actual (2026-12-05, tarde)
 
