@@ -24,9 +24,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from salas_lib import ROOMS, Room, analyse, report, _groups  # noqa: E402
 
 # Keys held when falling from G12 (puzzle-del-mundo.md D1: LEER is required in La Grieta).
-PRE = {"PURIFICAR", "LIANAS", "LEER"}       # before B8
+PRE = {"PURIFICAR", "LIANAS", "LEER", "ESQUIVE"}   # before B8 (ESQUIVE: G11, always before the forest; B6's third feeder takes its dash)
 BASE = PRE | {"PISOTON"}                   # after the shrine (pisoton.md 3.1: B8 gives PISOTON)
-HEART = BASE | {"CORAZON", "P:B3", "P:B6"}   # B3 and B6 dry roots were stomped through on the way (pisoton.md 3.8)                 # after healing the heart (B6)
+HEART = BASE | {"CORAZON", "P:B3", "P:B6", "N:B6"}   # B3 and B6 dry roots were stomped through on the way (pisoton.md 3.8); B6's heart is healed (its node no longer blocks)                 # after healing the heart (B6)
 SETAS = HEART | {"SETAS"}                 # after the doe (B10)
 LATER = SETAS | {"FUERZA", "AGUA", "CARGA", "LANZAR"}   # every later power, for the promises
 

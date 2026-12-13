@@ -163,7 +163,7 @@ def field(rid, keys, exit_door):
     for a, outs in g.items():
         for b, tag in outs.items():
             nodes.add(b)
-            cost = 1 if tag in ("w", "v", "c") else 3
+            cost = 1 if tag in ("w", "v", "c") else 40 if tag == "D" else 3   # the dash only where nothing else goes (F3)
             rev.setdefault(b, []).append((a, tag, cost))
     dist, nxt, q = {}, {}, []
     for n in nodes:

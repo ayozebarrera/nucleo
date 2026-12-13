@@ -73,15 +73,15 @@ def _items(rid):
     g = rm["grid"]
     gifts = {(gf["x"], gf["row"]): list(gf["gives"]) for gf in rm.get("gifts") or []}
     room_gives = [k for k in rm.get("gives") or []]
-    for ch in "KNfS":
+    for ch in "aKNfS":   # feeder roots first: a node with feeders frees its heart only once they are all clean (B6)
         for _, cells in L._groups(g, ch):
             xs, ys = [c[0] for c in cells], [c[1] for c in cells]
             x, y = (min(xs) + max(xs)) // 2, max(ys)
             if ch == "K":
                 grant = next((gifts[c] for c in cells if c in gifts), room_gives if not gifts else [])
             elif ch == "N":
-                grant = room_gives
-            elif ch == "f":
+                grant = room_gives + ["N:" + rid]   # healed: salas_lib walks through it from then on
+            elif ch in "af":
                 grant = []          # TAPON:<room> is the model's name for "its plugs open"; the game keeps it in the room
             else:
                 grant = []
@@ -100,6 +100,11 @@ def _items(rid):
     return out
 
 
+def reach(cells, it):
+    """The body reaches item `it` from `cells`: any of its grid cells (a node is solid now: its middle is out of reach)."""
+    return any(touched(cells, cx, cy) for cx, cy in it[4])
+
+
 def model_keys(rid, grant, keys):
     """Keys the model holds after a giver of `rid` is used (mundo_recorrido's names: plugs, story)."""
     new = set(k for k in grant)
@@ -116,7 +121,7 @@ def field_to(rid, keys, cells):
     for a, outs in g.items():
         for b, tag in outs.items():
             nodes.add(b)
-            rev.setdefault(b, []).append((a, tag, 1 if tag in ("w", "v", "c") else 3))
+            rev.setdefault(b, []).append((a, tag, 1 if tag in ("w", "v", "c") else 40 if tag == "D" else 3))   # the dash only where nothing else goes (F3)
     dist, nxt, q = {}, {}, []
     for n in nodes:
         if near(*n):
@@ -135,6 +140,15 @@ def field_to(rid, keys, cells):
     return {a: (nxt[a][0], nxt[a][1], dist[a]) for a in dist}
 
 
+# Keys the model counts that the game does not keep as a key: vetas (perks, taken with the button), the shards and
+# heart stones (counters) and the ending's choice. They never gate a door, so the checkpoints leave them out.
+NOT_KEYS = {"FRAGMENTO", "PIEDRA_CORAZON", "FINAL"}
+
+
+def game_key(k):
+    return not k.startswith(("VETA:", "P:", "N:")) and k not in NOT_KEYS
+
+
 def leg(rid, entry, keys, exit_door=None, item=None):
     rm = ROOMS[rid]
     d = dict(room=rid, entry=entry, w=len(rm["grid"][0]), h=len(rm["grid"]), boss=bool(rm.get("boss")),
@@ -144,7 +158,7 @@ def leg(rid, entry, keys, exit_door=None, item=None):
         f = P.field(rid, tuple(sorted(keys)), exit_door) if exit_door else {}
     else:
         iid, code, x, y, cells, grant, story = item
-        d.update(exit="@" + iid, side="G", goal=code, grant=grant, story=story, gx=x, gy=y)
+        d.update(exit="@" + iid, side="G", goal=code, grant=[k for k in grant if game_key(k)], story=story, gx=x, gy=y)
         f = field_to(rid, keys, cells)
     for (x, y), ((nx, ny), t, dd) in sorted(f.items()):
         d["cells"] += [x, y, nx, ny, P.tag_code(t), dd]
@@ -160,11 +174,15 @@ def main():
     done_items, entered, legs, order, notes = set(), set(), [], [], []
     all_items = {(rid, it[0]) for rid in ROOMS if not rid.startswith("P") for it in items(rid)}
 
+    cuts = [(0, frozenset(keys))]     # checkpoints: (first leg of a tramo, keys held when it starts)
+
     def gain(rid, new, why):
         new = set(new) - keys
         if new:
             keys.update(new)
             order.append((sorted(new), rid, why))
+            if any(game_key(k) for k in new) and cuts[-1][0] != len(legs):
+                cuts.append((len(legs), frozenset(keys)))   # a key won: the next tramo starts from here
 
     def enter(rid, entry, prev):
         if rid in entered:
@@ -187,7 +205,7 @@ def main():
             for st in q:
                 rid, entry = st
                 cells, doors = cells_from(rid, keys, entry)
-                if rid not in entered or any((rid, it[0]) not in done_items and touched(cells, it[2], it[3])
+                if rid not in entered or any((rid, it[0]) not in done_items and reach(cells, it)
                                              for it in items(rid)):
                     found = st
                     break
@@ -235,10 +253,14 @@ def main():
             progress = False
             cells, _ = cells_from(rid, keys, entry)
             for it in items(rid):
-                if (rid, it[0]) in done_items or not touched(cells, it[2], it[3]):
+                if (rid, it[0]) in done_items or not reach(cells, it):
                     continue
                 legs.append(leg(rid, entry, keys, item=it))
                 done_items.add((rid, it[0]))
+                # reached only through dry root: the stomp broke it for good, the way out climbs through (G3, B1, G4)
+                if "PISOTON" in keys and any("p" in row for row in ROOMS[rid]["grid"]) and \
+                        not reach(cells_from(rid, keys - {"PISOTON"}, entry)[0], it):
+                    gain(rid, {"P:" + rid}, it[0])   # salas_lib: its dry roots stay broken
                 if it[5]:
                     before = set(keys)
                     gain(rid, model_keys(rid, it[5], keys), it[0])
@@ -251,6 +273,27 @@ def main():
     plan = dict(name="expedicion", zone="mundo", group=sorted(entered), legs=legs,
                 missing=sorted(f"{r}:{i}" for r, i in all_items - done_items))
     json.dump(plan, open(os.path.join(out_dir, "expedicion.json"), "w"), separators=(",", ":"))
+    # the tramos, key to key: each one its own plan, started at its first leg's door with the keys of its checkpoint,
+    # ending with an idle leg in the room of its last goal (the driver checks what that goal gave)
+    lines = []
+    for n, (a, ks) in enumerate(cuts):
+        b = cuts[n + 1][0] if n + 1 < len(cuts) else len(legs)
+        part = [dict(l) for l in legs[a:b]]
+        if not part:
+            continue
+        last = part[-1]
+        if last["exit"]:
+            idle = dict(last); idle.update(exit="", side="", cells=[], goal="", grant=[], story=False)
+            part.append(idle)
+        name = f"tramo-{n:02d}"
+        path = os.path.abspath(os.path.join(out_dir, name + ".json"))
+        rooms = sorted({l["room"] for l in part})
+        json.dump(dict(name=name, zone="mundo", group=rooms, legs=part, missing=[]), open(path, "w"), separators=(",", ":"))
+        kk = sorted(k for k in ks if game_key(k) and ":" not in k)
+        flags = sorted(k for k in ks if game_key(k) and ":" in k)
+        lines.append(f"{path} {part[0]['room']} {part[0]['entry']} {','.join(kk) or '-'} {';'.join(flags) or '-'} {','.join(rooms)}")
+    open(os.path.join(out_dir, "tramos.txt"), "w").write("\n".join(lines) + "\n")
+    print(f"Tramos de llave a llave: {len(lines)} (tramos.txt)")
     goals = sum(1 for l in legs if l["side"] == "G")
     print(f"Expedición: {len(legs)} tramos ({goals} objetivos), {len(entered)} salas de {sum(1 for r in ROOMS if not r.startswith('P'))}")
     print("Poderes en orden:")

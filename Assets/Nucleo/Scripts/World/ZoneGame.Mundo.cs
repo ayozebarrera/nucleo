@@ -134,7 +134,8 @@ namespace Nucleo.World
         IEnumerator MundoEnd(NavPilot.Leg l)
         {
             navOver = true;
-            for (float t = 0f; t < 2.5f; t += Time.deltaTime) yield return null;
+            // 3.5 s: a goal leg just before (the expedition) has its keys checked within 3 s (ExpedicionGrant)
+            for (float t = 0f; t < 3.5f; t += Time.deltaTime) yield return null;
             if (l.shot) yield return Capture(Path.Combine(outDir, $"{l.zone}-{l.room}.png"), false);
             Debug.Log($"[Mundo] sala {l.room} OK llegada t={Time.time - navLegT:F1} golpes={navHits}");
             Debug.Log($"MUNDO FIN t={Time.time - t0:F1}");

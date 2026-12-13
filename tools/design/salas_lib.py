@@ -265,6 +265,8 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
             return False
         if g[y][x] == "t":
             return not plug_open
+        if g[y][x] == "N":     # the big node: solid until healed (NodeEntity's crust; the pilot ran into B6's), "N:<room>"
+            return "N:" + rid not in keys and "N" not in probes   # in the keys once healed; a probe from it = healed
         if g[y][x] == "p":     # dry-root floor: only stomp_through (from above, PISOTON) opens it; "P:<room>" in
             return "P:" + rid not in keys   # the keys = its span was stomped through earlier (it stays broken)
         return solid(g[y][x], keys)
@@ -404,6 +406,10 @@ def analyse(rid, keys, probes="", avoid="", seen_out=None, inert=frozenset(), gr
 
     def moves(x, y):
         out = []
+        # in a floor door's hole: the game has already taken the body to the room below (R2's door 4: the model walked
+        # across the hole as if it were floor, and the pilot fell back into R4)
+        if y >= H - 1 and any(g[H - 1][x + dx].isdigit() or g[H - 1][x + dx] == "P" for dx in (0, 1) if 0 <= x + dx < W):
+            return out
         cur = current(x, y) if water else None
         if cur:                # a strong current: only with it, or sideways out of it
             cx, cy = cur
@@ -786,6 +792,8 @@ def lint_mushrooms(plan):
         for cells in groups:
             used = False
             for keys, probes, avoid in setas_runs[rid]:
+                keys = set(keys) - {"ESQUIVE"}   # a mushroom is the way meant; a hard air dash that also gets there
+                # does not make it useless (B5, B11: every mushroom "sin uso" once the forest's keys held ESQUIVE)
                 live, dead = {}, {}   # per entrance: a mushroom that only matters from one door still has a use
                 analyse(rid, keys, probes, avoid, live)
                 analyse(rid, keys, probes, avoid, dead, frozenset(cells))

@@ -110,6 +110,7 @@ namespace Nucleo.Movement
         public bool OffField { get; private set; }
 
         string lastRoom;
+        float arriveTime = -9f;
         // a jump under way: the cell it started from, the rows to rise and the landing cell
         bool jumping, jumpMushroom, jumpVine, jumpWall, jumpDash, dashed; float jumpStart; int jumpUp, jumpTx; float jumpBaseY; bool jumpHop;
         // an action on an obstacle under way
@@ -167,20 +168,41 @@ namespace Nucleo.Movement
             return l.grid[row][x];
         }
 
+        bool EntryInRoof()
+        {
+            var l = CurrentLeg;
+            return l != null && !string.IsNullOrEmpty(l.entry) && l.entry.Length == 1 && l.grid[0].IndexOf(l.entry[0]) >= 0;
+        }
+
         /// <inheritdoc/>
         public GiantInput Read(float time)
         {
             string r = room();
             if (r != lastRoom)
             {
+                bool start = lastRoom == null;   // the plan's first room: no door was crossed
                 lastRoom = r;
                 int found = -1;
                 if (LegIndex + 1 < plan.legs.Length && plan.legs[LegIndex + 1].room == r) found = LegIndex + 1;
-                if (found >= 0) JumpToLeg(found);
+                if (found >= 0) { JumpToLeg(found); if (!start) arriveTime = time; }
                 else if (CurrentLeg != null && CurrentLeg.room == r) Deviation = null; // back into the room being walked
                 else Deviation = r;
             }
+            if (grounded() || climbing()) arriveTime = -9f;   // landed (or caught a vine): the arrival rules below are over
             var input = Drive(time);
+            // just in through a door in the roof: fall clear of it first (L5: in the water under its top door, rising to
+            // the next cell swam straight back out into L3)
+            if (time - arriveTime < 1f && EntryInRoof() && arriveTime > 0f)
+            {
+                input.jumpHeld = false; input.jumpPressed = false;
+                if (swimming()) input.vertical = -1f;
+            }
+            // just in from below: the game sets the body down beside the hole with a little lift (ZoneModel.ArrivalPoint
+            // 'B'); steering in the air took it back over the hole (R2, K8). Hold still (and grab a vine) until it lands
+            else if (time - arriveTime < 1f && !grounded() && !climbing() && !swimming())
+            {
+                input.move = 0f; input.jumpPressed = false; input.vertical = 1f;
+            }
             if (Talking != null && Talking())
             {
                 input = new GiantInput { interactHeld = time - lastTalk >= 0.3f };
@@ -237,6 +259,25 @@ namespace Nucleo.Movement
                     jumping = false; wallLeft = 0; wallPress = -9f;
                     return WallClimb(time, i, l, p, false);
                 }
+                // launched by a live mushroom (L3: a jump ONTO one bounced in place for 30 s): the jump that was aimed
+                // at the mushroom is over, the field's step from the mushroom (its bounce across) takes over
+                if (!jumpMushroom && el > 0.3f && VelocityY != null && VelocityY() > 9f)
+                {
+                    for (int dx = -1; dx <= 2; dx++)
+                        for (int dy = 0; dy <= 3; dy++)
+                        {
+                            int mx = bx + dx, my = by + dy;
+                            if (At(mx, my) != 'm') continue;
+                            for (int cx = mx - 1; cx <= mx; cx++)
+                                if (field.TryGetValue(Key(cx, my), out var b) && b.dist > 0 && b.nx != jumpTx)
+                                {
+                                    jumpTx = b.nx; jumpUp = Mathf.Max(1, my - b.ny); jumpStart = time; jumpBaseY = p.y;
+                                    jumpMushroom = true; el = 0f;
+                                    goto bounced;
+                                }
+                        }
+                }
+                bounced:
                 bool high = risen >= jumpUp - 0.15f;
                 // a full jump (a cut one would not reach the ledge the validator counts on); on a live mushroom no press:
                 // standing on it launches the giant by itself
@@ -301,9 +342,12 @@ namespace Nucleo.Movement
             if (dist == 0) return Leave(i, l, p, onVine, inWater, time);
 
             // something solid in the game where the validator expects a way: open it
-            if (Blocked(sx, sy, nx, ny, out int ox, out int oy, out char oc))
+            if (Blocked(sx, sy, nx, ny, tag, out int ox, out int oy, out char oc))
             {
-                if (oc != '\0' && "cDNafnkFLQMpw".IndexOf(oc) >= 0)
+                // a wall to punch, ram or read seen from a vine or the air: go on along the way to the floor beside it
+                // first (G7's glyph door, seen from the vine below its ledge: 7 tries pushing against the vine)
+                bool wallLike = oc is 'k' or 'F' or 'L' or 'Q';
+                if (oc != '\0' && "cDNafnkFLQMpw".IndexOf(oc) >= 0 && !(wallLike && !onGround && !stuck))
                 {
                     if (oc != Obstacle) { Obstacle = oc; ObstacleTries = 0; }
                     ObstacleTries++;
@@ -348,6 +392,18 @@ namespace Nucleo.Movement
             if (Walls && tag == Climb && ny <= sy && !onVine && !inWater && !VineAt(l, p) && SideWall(l, p) != 0)
                 return WallClimb(time, i, l, p, onGround);
 
+            // a jump step while in the air and not jumping (arrived from below, G7: the climb out of G6 hands over beside
+            // the shaft): a jump cannot start mid-air, so steer to its side and hold up to catch any vine on the way
+            if (!settled && (tag == Hop || tag == Dash || tag >= JumpBase) && !WaterBelow(l, sx, sy))   // not floating at a surface
+            {
+                // across only once level with the landing (K3: a mushroom bounce up a 3-wide shaft, pushing into its
+                // wall on the way up, bounced for 30 s)
+                float ly = l.h - 1 - ny;
+                i.vertical = 1f;
+                i.move = p.y >= ly - 0.2f && Mathf.Abs(nx + 1f - p.x) > 0.15f ? Mathf.Sign(nx + 1f - p.x) : 0f;
+                Status = $"en el aire hacia ({nx},{ny})";
+                return i;
+            }
             switch (tag)
             {
                 case Walk:
@@ -400,8 +456,12 @@ namespace Nucleo.Movement
                         if (onVine && !onGround)
                         {
                             float ty = l.h - 1 - ny;
-                            if (p.y < ty + 0.4f && !stuck) { i.vertical = 1f; break; }
-                            StartJump(time, p, sx, sy, nx, 1, true);
+                            // ...while the vine goes on above the feet: at its top the game lets go of the body and a
+                            // jump in the air does nothing (G3's cavity: its vines end two rows under the floor)
+                            if (p.y < ty + 0.4f && !stuck && VineCell(sx, sy - 1)) { i.vertical = 1f; break; }
+                            // a tapped hop carries ~3 m; farther (G3's cavity: 5 cells from its vines to the floor) the
+                            // full jump
+                            StartJump(time, p, sx, sy, nx, 1, Mathf.Abs(nx - sx) < 3);
                             break;
                         }
                         // standing in thorns: the validator takes off from their top as if they were a floor, the game
@@ -458,8 +518,11 @@ namespace Nucleo.Movement
         }
 
         // The body at the next cell (and on the way along its row) overlaps something solid that the grid says opens.
-        bool Blocked(int sx, int sy, int nx, int ny, out int ox, out int oy, out char oc)
+        bool Blocked(int sx, int sy, int nx, int ny, int tag, out int ox, out int oy, out char oc)
         {
+            // the row the body crosses at: a jump rises first and crosses at its top (salas_lib), at least a row over the
+            // take-off; its take-off floor is no obstacle (B1: the dry-root step it hops ONTO read as a wall, 19 stomps)
+            int cy = tag == Hop || tag == Dash || tag >= JumpBase ? Mathf.Min(sy - 1, ny) : sy;
             ox = oy = 0; oc = '\0';
             int x0 = Mathf.Min(sx, nx), x1 = Mathf.Max(sx, nx) + 1;
             int y0 = Mathf.Min(sy, ny) - 2, y1 = Mathf.Max(sy, ny);
@@ -470,10 +533,11 @@ namespace Nucleo.Movement
                     char c = At(x, y);
                     if (c == '#' || c == '.' ) continue;
                     if ("cDNafnkFLQMptrw".IndexOf(c) < 0) continue;
-                    bool inBody = y <= y1 && ((x >= nx && x <= nx + 1 && y >= ny - 2 && y <= ny) || (y >= sy - 2 && y <= sy && x > Mathf.Min(sx, nx) + 1 && x < Mathf.Max(sx, nx)));
-                    // a hatch under the landing; dry root only right under the feet (a stomp through it): a fall or a
-                    // hop that lands ON dry root is a plain landing (K8's decks, salas-originales-a: 19 stomps on rock)
-                    bool under = ny > sy && ((c == 'M' && y == y1 + 1) || (c == 'p' && y == sy + 1 && x >= sx && x <= sx + 1));
+                    bool inBody = y <= y1 && ((x >= nx && x <= nx + 1 && y >= ny - 2 && y <= ny) || (y >= cy - 2 && y <= cy && x > Mathf.Min(sx, nx) + 1 && x < Mathf.Max(sx, nx)));
+                    // a hatch under the landing; dry root only when the plan stomps THROUGH it (tag s): a fall, a hop or a
+                    // step down that lands on or passes beside dry root is plain movement (K8's decks; B1 in the
+                    // expedition 2026-12-13: 19 stomps without PISOTON on a step down)
+                    bool under = ny > sy && ((c == 'M' && y == y1 + 1) || (c == 'p' && tag == StompThrough && y == sy + 1 && x >= sx && x <= sx + 1));
                     // a floor glyph door (L, Q) between the feet and a cell below: the way goes down through it, it is
                     // read standing on it (K5's seal, atascos-dia: the body cells never overlap it, so it went unseen)
                     if ((c == 'L' || c == 'Q') && ny > sy && y > sy && y <= ny && x >= Mathf.Min(sx, nx) && x <= Mathf.Max(sx, nx) + 1)
@@ -505,8 +569,16 @@ namespace Nucleo.Movement
                     actDir = mid >= p.x ? 1 : -1;
                     gap = Mathf.Abs(mid - p.x) - 0.05f;
                 }
-                if ("kFLQ".IndexOf(actChar) >= 0 && gap > 0.25f && time - actStart < 2.5f)
-                { i.move = actDir; Status = $"hacia '{actChar}' ({actX},{actY})"; return i; }
+                // a ram from ~1.5 m off: it still breaks the wall, and its ~7 m slide stops short of a door just past it
+                // (G12's niche: rammed from the wall's face, the slide carried the body out by door 2 into K1)
+                if ("kFLQ".IndexOf(actChar) >= 0 && gap > (actChar == 'F' ? 1.5f : 0.25f) && time - actStart < 2.5f)
+                {
+                    i.move = actDir; Status = $"hacia '{actChar}' ({actX},{actY})";
+                    // still on a vine: pushing sideways only hugs it (G7's glyph door, 7 tries from the vine): hop off
+                    // towards the wall first
+                    if (climbing() && !grounded()) i.jumpPressed = (time - actStart) % 0.6f < 0.05f;
+                    return i;
+                }
                 approaching = false; actStart = time;
             }
             float el = time - actStart;
@@ -544,7 +616,19 @@ namespace Nucleo.Movement
                     break;
                 }
                 default: // c D N a f M w: the purifying charge (a slam on a hatch; with AGUA it clears murky water, LD3)
-                    float hold = actChar == 'D' ? 2.3f : 0.8f; // D: past chargeDeepTime 2 s (roadmap 0s)
+                    // the charge starts only on the ground (GiantMotor: Grounded): from a vine, climb down to the floor
+                    // first (G1's deep roots in the roof over its vines: 4 charges held while hanging did nothing)
+                    if (!grounded() && !swimming())
+                    {
+                        i.vertical = -1f; actStart = time;
+                        if (approachDown < 0f) approachDown = time;
+                        if (time - approachDown > 4f) { approachDown = -1f; actStart = -1f; }   // no floor under it
+                        Status = $"baja para cargar '{actChar}' ({actX},{actY})";
+                        return i;
+                    }
+                    approachDown = -1f;
+                    float hold = actChar == 'D' ? 2.3f : actChar == 'N' ? 1.8f : 0.8f; // D: past chargeDeepTime 2 s (roadmap 0s); N: a
+                    // fuller charge reaches farther (purifyRadiusMin 2.5 → Max 8 m; B6's node 5 m off: 7 short charges)
                     i.chargeHeld = el < hold;
                     if (el > hold + 1.2f) actStart = -1f;
                     break;
@@ -553,7 +637,7 @@ namespace Nucleo.Movement
             return i;
         }
 
-        float goalSince = -1f; int goalLeg = -1;
+        float goalSince = -1f; int goalLeg = -1; float approachDown = -1f;
         /// <summary>Set when a goal leg is done: the item was reached and used (the driver checks what it gave).</summary>
         public int GoalsDone { get; private set; }
 
@@ -566,9 +650,14 @@ namespace Nucleo.Movement
             bool charge = l.goal is "N" or "a" or "f";
             Status = $"objetivo '{l.goal}' ({l.gx},{l.gy}) {el:F1}s";
             if (el < 1.5f && Mathf.Abs(tx - p.x) > 0.3f && !charge) { i.move = Mathf.Sign(tx - p.x) * 0.6f; return i; }
-            if (charge) i.chargeHeld = el < 0.9f;
+            if (charge)
+            {
+                i.chargeHeld = el < 0.9f;
+                // a big node frees a relic that rises where it stood (G6 LIANAS, B6 CORAZON): walk into it
+                if (el > 1.2f && Mathf.Abs(tx - p.x) > 0.3f) i.move = Mathf.Sign(tx - p.x) * 0.6f;
+            }
             else if (l.goal is "rastro" or "objeto" && el < 1.9f) { i.vertical = 1f; i.interactPressed = el % 0.5f < 0.05f; }
-            if (el > (charge ? 2.4f : 2.2f) && LegIndex + 1 < plan.legs.Length)
+            if (el > (charge ? 3.2f : 2.2f) && LegIndex + 1 < plan.legs.Length)
             {
                 GoalsDone++;
                 JumpToLeg(LegIndex + 1);
