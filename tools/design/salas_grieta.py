@@ -226,7 +226,7 @@ r = Room("G10", "Lago oscuro", 34, 40)
 r.carve(1, 6, 32, 13).fill(11, 1, 16, 13)               # air over the lake, split by the rock the well goes down
 r.carve(12, 1, 15, 13, "~").door_side("T", 12, 15, "1") # the dark well under G2's murky pool
 r.carve(1, 14, 32, 36, "~")                             # the black lake; the long calm canal leaves low right
-r.door_side("B", 14, 17, "2")                           # the canal goes on down: Aguas muertas (M0)
+r.carve(14, 37, 17, 38, "~").door_side("B", 14, 17, "2")  # the canal goes on down through the floor: Aguas muertas (M0)
 r.fill(22, 12, 27, 18).put(25, 11, "K")                 # the islet, 2 m over the water: fragment 5
 r.put(5, 9, "o").put(30, 8, "o")                        # two moths over the water, never over the islet
 r.save({"1": "G2.3", "2": "M0.1"}, gives=["FRAGMENTO"], mapxy=(0, 7), scene="anegada",

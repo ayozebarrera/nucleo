@@ -766,9 +766,30 @@ def lint_mushrooms(plan):
     return found
 
 
+def lint_doors(rid):
+    """Every door can be used with every power of the game (bug 2026-12-13: G10's canal door sat under two rows of
+    rock, so the dark lake had no way on and M0's way back arrived inside the rock; the zone plans never walked G10
+    with AGUA, so nothing caught it). With all the powers, each door must be touched from some entrance (its own
+    included: a one-way drop in still lets you stand at its mouth), and each entrance must reach at least one door
+    (no room you cannot leave). Independent of the plan: a room the plan forgets is still checked."""
+    keys = set(NEEDS.values()) - {None} | {"SETAS", "TREPAR", "LIANAS", "ESQUIVE"}
+    pk = plug_key(rid)
+    if pk:
+        keys.add(pk)
+    res = analyse(rid, keys)
+    found, touched = [], set()
+    for d, (doors, _) in sorted(res.items()):
+        touched |= set(doors)
+        if not doors:
+            found.append(("sala-sin-salida", f"con todos los poderes, desde la puerta {d} no se llega a ninguna puerta"))
+    for d in sorted(set(res) - touched):
+        found.append(("puerta-inalcanzable", f"con todos los poderes, la puerta {d} no se toca desde ninguna entrada"))
+    return found
+
+
 def lint(plan):
     """All observations for this script's rooms: (kept, accepted), each [(rid, check, text)]."""
-    rows = [(rid, c, t) for rid in ROOMS for c, t in lint_static(rid)] + lint_plan(plan)
+    rows = [(rid, c, t) for rid in ROOMS for c, t in lint_static(rid) + lint_doors(rid)] + lint_plan(plan)
     kept, accepted = [], []
     for row in rows:
         (accepted if row[1] in ACCEPT.get(row[0], {}) else kept).append(row)

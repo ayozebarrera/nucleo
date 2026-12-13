@@ -9,6 +9,8 @@
 #   repisa-en-liana        a thin rock ledge with vines above and below (a platform in the middle of the vines)
 #   corriente-sin-columna  a strong current ^ < > with no calm water column (~ or {) beside it (lagos LD4)
 #   jefe-sin-altar         a boss room with `gives` and no altar K (the reward comes down onto the altar; roadmap 0k)
+#   puerta-inalcanzable    with every power, a door no entrance of its room touches (G10's buried canal, 2026-12-13)
+#   sala-sin-salida        with every power, an entrance from which no door at all is reached
 #   descanso-con-peligro   a room with a rest altar S that also has enemies (e o b q g j y u z x d), thorns X or a boss B
 #                          (decision 2026-12-03: rest altars live in their own rooms, like Hollow Knight benches)
 #   solape en el mapa     two rooms overlap once laid out from their doors (tools/design/mapa_layout.py; printed, never fails)
