@@ -227,11 +227,11 @@ r.carve(1, 6, 32, 13).fill(11, 1, 16, 13)               # air over the lake, spl
 r.carve(12, 1, 15, 13, "~").door_side("T", 12, 15, "1") # the dark well under G2's murky pool
 r.carve(1, 14, 32, 36, "~")                             # the black lake; the long calm canal leaves low right
 r.carve(14, 37, 17, 38, "~").door_side("B", 14, 17, "2")  # the canal goes on down through the floor: Aguas muertas (M0)
-r.fill(22, 12, 27, 18).put(25, 11, "K")                 # the islet, 2 m over the water: fragment 5
+r.fill(22, 13, 27, 18).put(25, 12, "K")                 # the islet, 1 m over the water (2 m was out of reach from a swim): fragment 5
 r.put(5, 9, "o").put(30, 8, "o")                        # two moths over the water, never over the islet
 r.save({"1": "G2.3", "2": "M0.1"}, gives=["FRAGMENTO"], mapxy=(0, 7), scene="anegada",
        note="La vuelta a casa con el AGUA. Pozo oscuro desde la poza de G2 a un lago negro con aire encima (polillas). "
-            "El fragmento 5 en un islote a 2 m del agua. Un canal largo y tranquilo baja a la boca izquierda de L3. "
+            "El fragmento 5 en un islote a 1 m del agua. Un canal baja por el suelo a Aguas muertas (M0). "
             "Solo alumbra el núcleo del gigante.")
 
 # ---------------------------------------------------------------- G11: the guardian
@@ -318,6 +318,13 @@ def gates():
         analyse(rid, keys, seen_out=seen)
         cx, cy = cell
         return any(x - 1 <= cx <= x + 2 and y - 3 <= cy <= y + 1 for (x, y) in seen.get(entry, ()))
+
+    # G10 as the player first comes (AGUA from L4; bug 2026-12-13: the islet sat 2 m up and its fragment needed TREPAR).
+    agua = base | {"LEER", "ESQUIVE", "AGUA"}
+    if not touches("G10", agua, "1", (25, 12)):
+        out.append(("G10", "llave", "con AGUA no se llega al fragmento del islote"))
+    if doors("G10", agua, "1") != {"1", "2"}:
+        out.append(("G10", "llave", "con AGUA, desde el pozo no se llega a las dos puertas"))
 
     hideout, niche, corteza = (37 + DX, 6), (33, 8), (26, 8)   # G1 widened by DX on the left (campamento-grande)
     if touches("G1", base | {"LEER"}, "1", hideout):
