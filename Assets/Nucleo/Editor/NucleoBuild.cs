@@ -171,10 +171,22 @@ namespace Nucleo.EditorTools
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, Demo.Identifier);
         }
 
-        /// <summary>After a demo build: the project's settings back to the full game, the cut zone files gone.</summary>
+        static byte[] sceneBeforeDemo;
+
+        /// <summary>Before a demo build: keeps the full game's scene file, which the demo's scene overwrites.</summary>
+        static void BeginDemo() => sceneBeforeDemo = File.Exists(GrietaScenePath) ? File.ReadAllBytes(GrietaScenePath) : null;
+
+        /// <summary>After a demo build: the project's settings and scene back to the full game, the cut zone files gone.</summary>
         static void EndDemo()
         {
             ApplyPlayerSettings();
+            // The same bytes, not a regenerated scene: its new random file IDs would leave the file modified in git.
+            if (sceneBeforeDemo != null)
+            {
+                File.WriteAllBytes(GrietaScenePath, sceneBeforeDemo);
+                AssetDatabase.ImportAsset(GrietaScenePath, ImportAssetOptions.ForceSynchronousImport);
+                sceneBeforeDemo = null;
+            }
             if (AssetDatabase.IsValidFolder(DemoGenFolder)) AssetDatabase.DeleteAsset(DemoGenFolder);
             AssetDatabase.SaveAssets();
         }
@@ -229,6 +241,7 @@ namespace Nucleo.EditorTools
             var demo = DemoFromArgs();
             try
             {
+                if (demo != null) BeginDemo();
                 MakeGrietaScene(demo);
                 // The shipped game is the one scene: the developer test scenes stay out of the player (roadmap 0b).
                 EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true) };
@@ -277,6 +290,7 @@ namespace Nucleo.EditorTools
             var demo = DemoFromArgs();
             try
             {
+                if (demo != null) BeginDemo();
                 MakeGrietaScene(demo);
                 // The shipped game is the one scene: the developer test scenes stay out of the player (roadmap 0b).
                 EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GrietaScenePath, true) };
